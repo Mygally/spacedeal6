@@ -375,6 +375,57 @@ export type Database = {
           },
         ]
       }
+      knowledge_documents: {
+        Row: {
+          agent_id: string | null
+          category: string
+          content: string
+          created_at: string
+          id: string
+          is_active: boolean
+          metadata: NonNullable<Json>
+          tags: string[]
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          agent_id?: string | null
+          category?: string
+          content: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          metadata?: NonNullable<Json>
+          tags?: string[]
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          agent_id?: string | null
+          category?: string
+          content?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          metadata?: NonNullable<Json>
+          tags?: string[]
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_documents_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mailgun_webhook_events: {
         Row: {
           agent_id: string | null
@@ -604,6 +655,26 @@ export type Database = {
         }
         Returns: Json
       }
+      search_knowledge_base: {
+        Args: {
+          p_agent_id?: string
+          p_category?: string
+          p_limit?: number
+          p_query: string
+        }
+        Returns: {
+          agent_id: string
+          category: string
+          content: string
+          created_at: string
+          id: string
+          relevance_score: number
+          tags: string[]
+          title: string
+        }[]
+      }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
+      show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {
       [_ in never]: never
