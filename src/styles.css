@@ -154,3 +154,12 @@
     color: var(--color-foreground);
   }
 }
+
+/* Imported AgentHub sidebar palette, kept independent of the content theme. */
+:root, .dark {
+ --sidebar: #0D1226;
+ --sidebar-foreground: oklch(0.869 0.022 252.894);
+ --sidebar-primary: oklch(0.585 0.233 277.117);
+ --sidebar-primary-foreground: oklch(1 0 0);
+ --sidebar-accent: oklch(0.28 0.065 277);
+}
