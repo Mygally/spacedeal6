@@ -8,6 +8,8 @@
 # Extension de l’espace de travail
 - [x] Gestion des agents : édition, pause/reprise, suppression et audit atomique.
 - [x] Pages Agents, Contacts avec fil d’activité, boîte par agent, conversations, journal et paramètres en consultation.
-- [ ] Paramètres modifiables et messagerie (brouillon/réponse/envoi/archive/suppression) : prochain lot.
+- [x] Messagerie (brouillon/réponse/envoi/archive/suppression), bascule autonome/brouillon, e-mail de test.
 - [ ] Mailgun réel : clés et domaine nécessaires.
-- [ ] Moteur IA et outils : prochain lot.
+- [x] Webhook entrant, moteur IA et consultation inter-agents (tests ajoutés).
+- [ ] Base de connaissances (RAG) : demande de nouvelles tables dans le Supabase, en attente du feu vert.
+- [ ] Devis / scoring avancé : seulement si demandé.

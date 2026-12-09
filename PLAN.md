@@ -63,12 +63,13 @@ Cocher `[x]` dès qu'une étape est réellement faite dans le code.
 - [ ] Pages : Agents IA, Contacts (+ fiche contact avec fil d'activité), Boîte de réception par agent, Conversations, Journaux, Paramètres
 - [x] Boîte mail par agent : lire, répondre, envoyer, archiver, supprimer
 - [x] Mailgun sortant (secrets requis : MAILGUN_API_KEY, MAILGUN_DOMAIN, MAILGUN_REGION)
-- [ ] Webhook entrant HMAC
-- [ ] Moteur IA de l'agent (Lovable AI Gateway) + outils + résolution/enrichissement contact
-- [ ] Consultation inter-agents (`peer_consultations`) avec limite d'échanges
+- [x] Webhook entrant HMAC
+- [x] Moteur IA de l'agent (Lovable AI Gateway) + outils + résolution/enrichissement contact
+- [x] Consultation inter-agents (`peer_consultations`) avec limite d'échanges
 - [ ] Base de connaissances (RAG), devis, scoring
 
 ## Détail du lot navigation
 - [x] Pages Agents, Contacts et fiche avec audit, boîte de réception par agent en lecture, conversations et journal paginés.
 - [x] Paramètres en consultation, état des clés sans exposer leurs valeurs.
-- [ ] Modification des paramètres et commandes de messagerie.
+- [x] Commandes de messagerie : bascule autonome/brouillon par agent, e-mail de test depuis la boîte.
+- [ ] Modification des autres paramètres du profil.

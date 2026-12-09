@@ -42,3 +42,6 @@ use the editor.
 - Agent lifecycle mutations use the owner-scoped SECURITY INVOKER manage_agent_with_audit RPC so each change and its audit commit atomically.
 - Named workspace routes reuse the imported Dashboard shell; section reads are authenticated, owner-scoped and paginated, with mailbox reads additionally requiring an agent ID.
 - Outbound mail goes through prepare_outbound_mailgun_email (forces the agent From and logs) then src/lib/mailgun.server.ts; failures mark the row failed and log email_failed.
+- Inbound mail: /api/public/mailgun/inbound verifies Mailgun HMAC (15 min skew) before any DB access, then ingest_inbound_email_for_agent does dedupe, contact resolution, email and audit atomically.
+- The agent engine (agent-engine.server.ts) runs only server-side via the AI Gateway; the agent's model goes through resolveAgentModel (fallback openai/gpt-6-astra) so unsupported stored values never break calls.
+- Send-mode toggling reuses manage_agent_with_audit 'update' with the full agent payload, keeping one audited mutation path.

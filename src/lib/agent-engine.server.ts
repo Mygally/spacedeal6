@@ -2,12 +2,12 @@ import { streamResponse, type ResponsesInputItem } from '@lovable.dev/ai-gateway
 import { supabaseAdmin } from '@/integrations/supabase/client.server';
 import { fromHeader, referencesFor, replySubject } from './mail-input';
 import { sendViaMailgun } from './mailgun.server';
+import { resolveAgentModel } from './agent-model';
 
-const MODEL = 'openai/gpt-6-astra' as const;
 const MAX_ROUNDS = 3;
 const MAX_PEER_CONSULTS = 2;
 type Ids = { agentId: string; userId: string; contactId: string; conversationId: string; emailId: string };
-type Agent = { id: string; name: string; alias: string; role_title: string; personality: string | null; competencies: string | null; objective: string | null; send_mode: string; tools: string[] };
+type Agent = { id: string; name: string; alias: string; role_title: string; personality: string | null; competencies: string | null; objective: string | null; send_mode: string; tools: string[]; model: string | null };
 
 const explanation = { type: 'string', description: 'Pourquoi tu prends cette décision (journal d’audit visible par l’humain).' };
 const fn = (name: string, description: string, properties: Record<string, unknown>) => ({
@@ -34,7 +34,7 @@ function toolsFor(agent: Agent, hasPeers: boolean) {
 const profile = (a: Pick<Agent, 'name' | 'role_title' | 'personality' | 'competencies' | 'objective'>) =>
   `Tu es ${a.name}, ${a.role_title}.\nPersonnalité : ${a.personality ?? '—'}\nCompétences : ${a.competencies ?? '—'}\nObjectif : ${a.objective ?? '—'}\nTu t’exprimes toujours en ton nom propre et signes « ${a.name} ». Tu n’inventes jamais de faits, prix ou engagements.`;
 
-async function streamFinal(payload: Parameters<typeof streamResponse<typeof MODEL>>[0]) {
+async function streamFinal(payload: Parameters<typeof streamResponse>[0]) {
   const stream = await streamResponse(payload);
   for await (const ev of stream) if (ev.type === 'response.completed') return ev.response;
   throw new Error('Réponse IA incomplète.');
@@ -46,11 +46,11 @@ async function log(ids: Ids, action: string, description: string, agentExplanati
 
 export async function runAgentOnInbound(ids: Ids) {
   const [agentR, emailR, contactR, historyR, peersR] = await Promise.all([
-    supabaseAdmin.from('agents').select('id,name,alias,role_title,personality,competencies,objective,send_mode,tools,status').eq('id', ids.agentId).eq('user_id', ids.userId).maybeSingle(),
+    supabaseAdmin.from('agents').select('id,name,alias,role_title,personality,competencies,objective,send_mode,tools,status,model').eq('id', ids.agentId).eq('user_id', ids.userId).maybeSingle(),
     supabaseAdmin.from('emails').select('subject,body_plain,from_address,from_name,mailgun_message_id,references_header').eq('id', ids.emailId).eq('agent_id', ids.agentId).maybeSingle(),
     supabaseAdmin.from('contacts').select('email,name,company,role_title,status,score,sentiment,notes').eq('id', ids.contactId).eq('user_id', ids.userId).maybeSingle(),
     supabaseAdmin.from('emails').select('direction,subject,body_plain,created_at').eq('agent_id', ids.agentId).eq('contact_id', ids.contactId).neq('id', ids.emailId).in('direction', ['inbound', 'outbound']).order('created_at', { ascending: false }).limit(8),
-    supabaseAdmin.from('agents').select('id,name,alias,role_title,personality,competencies,objective').eq('user_id', ids.userId).eq('status', 'active').neq('id', ids.agentId),
+    supabaseAdmin.from('agents').select('id,name,alias,role_title,personality,competencies,objective,model').eq('user_id', ids.userId).eq('status', 'active').neq('id', ids.agentId),
   ]);
   const agent = agentR.data as (Agent & { status: string }) | null;
   const email = emailR.data;
@@ -72,7 +72,7 @@ export async function runAgentOnInbound(ids: Ids) {
   let consults = 0;
   try {
     for (let round = 0; round < MAX_ROUNDS; round++) {
-      const res = await streamFinal({ model: MODEL, instructions, input, tools, reasoning: { effort: 'low' } });
+      const res = await streamFinal({ model: resolveAgentModel(agent.model), instructions, input, tools, reasoning: { effort: 'low' } });
       const calls = res.output.filter((o) => o.type === 'function_call');
       if (!calls.length) break;
       input.push(...(res.output as ResponsesInputItem[]));
@@ -144,11 +144,11 @@ async function enrich(ids: Ids, notes: string | null, a: Record<string, unknown>
   return 'Contact mis à jour.';
 }
 
-async function consult(ids: Ids, agent: Agent, peer: { id: string; name: string; alias: string; role_title: string; personality: string | null; competencies: string | null; objective: string | null }, question: string, why: string | null) {
+async function consult(ids: Ids, agent: Agent, peer: { id: string; name: string; alias: string; role_title: string; personality: string | null; competencies: string | null; objective: string | null; model: string | null }, question: string, why: string | null) {
   let answer = '';
   let status: 'completed' | 'failed' = 'completed';
   try {
-    const res = await streamFinal({ model: MODEL, instructions: `${profile(peer)}\nUn collègue (${agent.name}) te consulte. Réponds brièvement et précisément ; tu ne peux consulter personne d’autre.`, input: [{ role: 'user', content: question.slice(0, 4000) }], reasoning: { effort: 'low' } });
+    const res = await streamFinal({ model: resolveAgentModel(peer.model), instructions: `${profile(peer)}\nUn collègue (${agent.name}) te consulte. Réponds brièvement et précisément ; tu ne peux consulter personne d’autre.`, input: [{ role: 'user', content: question.slice(0, 4000) }], reasoning: { effort: 'low' } });
     answer = res.output.flatMap((o) => (o.type === 'message' ? o.content : [])).map((c) => (c.type === 'output_text' ? c.text : '')).join('').trim();
   } catch { status = 'failed'; }
   await supabaseAdmin.from('peer_consultations').insert({ user_id: ids.userId, requester_agent_id: agent.id, consulted_agent_id: peer.id, contact_id: ids.contactId, query: question, response: answer || null, status });
